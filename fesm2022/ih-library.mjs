@@ -2071,8 +2071,13 @@ class TableGridComponent {
                 this.totalRecords = (res.data?.length > 1) ? res.data?.length - 1 : res.data?.length || 0;
                 this.emitVisitsCount(this.totalRecords);
                 let appointmentsdata = res.data;
+                // On TURN, once the doctor starts the visit note the patient moves to
+                // In-progress visits, so it is no longer listed under Appointments.
+                const shownStatuses = this.isTurnServer
+                    ? ['Awaiting Consult']
+                    : ['Awaiting Consult', 'Visit In Progress'];
                 appointmentsdata.forEach((appointment) => {
-                    if (appointment.status == 'booked' && (appointment.visitStatus == 'Awaiting Consult' || appointment.visitStatus == 'Visit In Progress')) {
+                    if (appointment.status == 'booked' && shownStatuses.includes(appointment.visitStatus)) {
                         if (appointment.visit) {
                             appointment.cheif_complaint = this.getCheifComplaint(appointment.visit);
                             appointment.starts_in = checkIfDateOldThanOneDay(appointment.slotJsDate);
@@ -2429,6 +2434,10 @@ class TableGridComponent {
         visit.visit_created = visit?.date_created
             ? this.getCreatedAt(visit.date_created.replace('Z', '+0530'))
             : this.getEncounterCreated(visit, encounterType || visitTypes.ADULTINITIAL);
+        // No appointments on a TURN server, so awaiting visits show the upload date rather than "x Hours ago"
+        if (this.isTurnServer && this.pluginConfigObs?.pluginConfigObsFlag === 'Awaiting' && visit?.date_created) {
+            visit.visit_created = moment(visit.date_created.replace('Z', '+0530')).format('DD MMM, YYYY');
+        }
         visit.person.age = this.calculateAge(visit.person.birthdate);
         visit.location = visit?.location?.name;
         visit.age = visit?.person?.age + ' ' + this.translateService.instant('y');
