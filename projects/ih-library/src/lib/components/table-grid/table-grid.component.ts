@@ -830,8 +830,13 @@ ngAfterViewInit(): void {
           this.totalRecords = (res.data?.length > 1) ? res.data?.length - 1 : res.data?.length || 0;
           this.emitVisitsCount(this.totalRecords);
           let appointmentsdata = res.data;
+          // On TURN, once the doctor starts the visit note the patient moves to
+          // In-progress visits, so it is no longer listed under Appointments.
+          const shownStatuses = this.isTurnServer
+            ? ['Awaiting Consult']
+            : ['Awaiting Consult', 'Visit In Progress'];
           appointmentsdata.forEach((appointment: AppointmentModel) => {
-            if (appointment.status == 'booked' && (appointment.visitStatus == 'Awaiting Consult'||appointment.visitStatus == 'Visit In Progress')) {
+            if (appointment.status == 'booked' && shownStatuses.includes(appointment.visitStatus)) {
               if (appointment.visit) {
                 appointment.cheif_complaint = this.getCheifComplaint(appointment.visit);
                 appointment.starts_in = checkIfDateOldThanOneDay(appointment.slotJsDate);
